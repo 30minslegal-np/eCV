@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV & Portfolio Generator | DELULU</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Giao diện App Theme */
+            --bg-dark: #1A0F14;
+            --panel-bg: #2A1A22;
+            --primary: #DDA7A5;
+            --primary-dark: #B87D7B;
+            --text-light: #FDF6F7;
+            --border: rgba(221, 167, 165, 0.2);
+            --cv-bg: #ffffff;
+            --cv-text: #333333;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg-dark); color: var(--text-light); display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Cột trái: Form nhập liệu */
+        .left-panel { width: 480px; background: var(--panel-bg); display: flex; flex-direction: column; border-right: 1px solid var(--border); box-shadow: 2px 0 15px rgba(0,0,0,0.3); z-index: 10; }
+        
+        /* Cột phải: Xem trước */
+        .right-panel { flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; background: repeating-linear-gradient(45deg, #1A0F14, #1A0F14 10px, #201319 10px, #201319 20px); }
+        
+        /* Header & Tabs */
+        .app-header { padding: 20px; border-bottom: 1px solid var(--border); text-align: center; }
+        .app-header h1 { font-size: 20px; color: var(--primary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px;}
+        .tabs { display: flex; gap: 5px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 8px; margin: 0 10px; }
+        .tab-btn { flex: 1; padding: 10px 5px; background: transparent; border: none; color: var(--text-light); opacity: 0.6; cursor: pointer; font-size: 11px; font-weight: bold; border-radius: 6px; transition: 0.3s; text-transform: uppercase;}
+        .tab-btn.active { background: var(--primary); color: var(--bg-dark); opacity: 1; }
+        
+        /* Form Content */
+        .tab-content { display: none; padding: 25px 20px; overflow-y: auto; flex: 1; }
+        .tab-content.active { display: block; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+        input[type="text"], input[type="url"], input[type="color"], textarea { width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: inherit; font-size: 13px; transition: 0.3s; }
+        textarea { resize: vertical; min-height: 80px; }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(221, 167, 165, 0.1); }
+        
+        .dynamic-list { margin-bottom: 15px; border-left: 2px solid var(--border); padding-left: 15px;}
+        .dynamic-item { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 6px; margin-bottom: 10px; position: relative;}
+        .btn-remove { position: absolute; top: 10px; right: 10px; background: #dc2626; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10px; cursor: pointer;}
+        .btn-add { background: transparent; color: var(--primary); border: 1px dashed var(--primary); padding: 10px; width: 100%; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.3s;}
+        .btn-add:hover { background: rgba(221, 167, 165, 0.1); }
+
+        /* Nút Tác vụ */
+        .panel-footer { padding: 15px; border-top: 1px solid var(--border); background: var(--bg-dark); display: flex; gap: 10px; }
+        .btn-action { flex: 1; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: var(--bg-dark); border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s; box-shadow: 0 4px 10px rgba(221, 167, 165, 0.2); text-transform: uppercase;}
+        .btn-action.secondary { background: #334155; color: white; box-shadow: none;}
+        .btn-action:hover { transform: translateY(-2px); }
+
+        /* Khung Preview CV (A4 Paper Scale) */
+        .cv-wrapper { 
+            background: white; 
+            width: 210mm; /* Kích thước A4 */
+            min-height: 297mm; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+            margin: 20px auto; 
+            position: relative;
+            transform-origin: top center;
+            /* Scale cho màn hình nhỏ */
+            transform: scale(0.85); 
+        }
+
+        /* Ẩn giao diện khi in */
+        @media print {
+            @page { margin: 0; size: A4; }
+            body { background: white; }
+            .left-panel { display: none !important; }
+            .right-panel { background: white !important; padding: 0 !important; }
+            .cv-wrapper { transform: scale(1); margin: 0; box-shadow: none; width: 100%; height: 100%; }
+            ::-webkit-scrollbar { display: none; }
+        }
+
+        /* CV Layout Component */
+        .cv-layout { display: flex; height: 100%; min-height: 297mm; color: var(--cv-text); }
+        .cv-left { width: 35%; background: #f8fafc; padding: 40px 30px; border-right: 1px solid #e2e8f0; }
+        .cv-right { width: 65%; padding: 40px; background: #ffffff; }
+        
+        .cv-avatar-wrap { text-align: center; margin-bottom: 30px; }
+        .cv-avatar { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        .cv-section-title { font-size: 16px; font-weight: 700; text-transform: uppercase; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid var(--cv-accent); color: var(--cv-accent); letter-spacing: 1px;}
+        
+        .cv-contact-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; word-break: break-all;}
+        
+        .cv-name { font-size: 28px; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; color: var(--cv-accent); letter-spacing: 1px; line-height: 1.2;}
+        .cv-title { font-size: 16px; font-weight: 500; color: #64748b; margin-bottom: 25px; }
+        .cv-summary { font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 30px; font-style: italic;}
+
+        .cv-timeline-item { margin-bottom: 20px; position: relative; }
+        .cv-timeline-time { font-size: 12px; font-weight: 700; color: var(--cv-accent); margin-bottom: 3px; }
+        .cv-timeline-title { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+        .cv-timeline-sub { font-size: 13px; font-weight: 500; color: #64748b; margin-bottom: 8px; }
+        .cv-timeline-desc { font-size: 13px; line-height: 1.5; color: #475569; white-space: pre-line; }
+
+        .cv-skill-tag { display: inline-block; background: #e2e8f0; color: #334155; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin: 0 5px 8px 0; }
+        .cv-award-item { font-size: 13px; line-height: 1.5; margin-bottom: 10px; padding-left: 15px; position: relative; }
+        .cv-award-item::before { content: '🏆'; position: absolute; left: 0; top: 0; font-size: 12px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <div class="app-header">
+            <h1>Tạo CV / Portfolio</h1>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="openTab('tab-info', this)">Thông tin</button>
+                <button class="tab-btn" onclick="openTab('tab-exp', this)">Kinh nghiệm</button>
+                <button class="tab-btn" onclick="openTab('tab-skill', this)">Kỹ năng</button>
+                <button class="tab-btn" onclick="openTab('tab-design', this)">Thiết kế</button>
+            </div>
+        </div>
+
+        <div id="tab-info" class="tab-content active">
+            <div class="form-group"><label>Link Ảnh Đại Diện (Avatar)</label><input type="url" id="inp-avatar" value="https://69a3ed0fa5451cd8b062bd2d.imgix.net/CEO/Ng%E1%BB%8Dc.jpg" oninput="renderCV()"></div>
+            <div class="form-group"><label>Họ và Tên</label><input type="text" id="inp-name" value="Nguyễn Lê Bảo Ngọc" oninput="renderCV()"></div>
+            <div class="form-group"><label>Chức danh hiện tại</label><input type="text" id="inp-title" value="Head of Legal | Founder DELULU" oninput="renderCV()"></div>
+            <div class="form-group"><label>Tóm tắt / Mục tiêu nghề nghiệp</label><textarea id="inp-summary" oninput="renderCV()">Cử nhân Luật với tư duy nhạy bén và đam mê ứng dụng công nghệ vào pháp lý. Biến pháp luật từ khô khan trở thành khôn ngoan. Luôn tìm kiếm giải pháp tối ưu cho doanh nghiệp và định hướng xây dựng các sản phẩm mang lại giá trị thực tiễn.</textarea></div>
+            
+            <h3 style="color:white; margin: 20px 0 10px; font-size: 14px;">Liên hệ</h3>
+            <div class="form-group"><label>Số điện thoại</label><input type="text" id="inp-phone" value="0876.199.186" oninput="renderCV()"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="inp-email" value="contact@delulujsc.com" oninput="renderCV()"></div>
+            <div class="form-group"><label>Website / LinkedIn</label><input type="text" id="inp-web" value="linkedin.com/in/nlbngoc" oninput="renderCV()"></div>
+            <div class="form-group"><label>Địa chỉ</label><input type="text" id="inp-address" value="Thủ Thiêm, TP. Hồ Chí Minh" oninput="renderCV()"></div>
+        </div>
+
+        <div id="tab-exp" class="tab-content">
+            <h3 style="color:var(--primary); margin-bottom: 10px; font-size: 14px;">KINH NGHIỆM LÀM VIỆC</h3>
+            <div id="experience-list" class="dynamic-list"></div>
+            <button class="btn-add" onclick="addExperience()">+ Thêm Kinh Nghiệm</button>
+
+            <h3 style="color:var(--primary); margin: 30px 0 10px; font-size: 14px;">HỌC VẤN</h3>
+            <div id="education-list" class="dynamic-list"></div>
+            <button class="btn-add" onclick="addEducation()">+ Thêm Học Vấn</button>
+        </div>
+
+        <div id="tab-skill" class="tab-content">
+            <div class="form-group">
+                <label>Kỹ năng (Cách nhau bằng dấu phẩy)</label>
+                <textarea id="inp-skills" oninput="renderCV()">Tư vấn pháp lý Doanh nghiệp, Đàm phán Hợp đồng, M&A, Tiếng Anh Pháp lý, Quản trị Rủi ro, Lên kế hoạch chiến lược</textarea>
+            </div>
+            
+            <h3 style="color:var(--primary); margin: 30px 0 10px; font-size: 14px;">GIẢI THƯỞNG / CHỨNG CHỈ</h3>
+            <div class="form-group">
+                <label>Mỗi giải thưởng 1 dòng</label>
+                <textarea id="inp-awards" rows="5" oninput="renderCV()">Top 10 Startup Công nghệ triển vọng
+Chứng chỉ Tiếng Anh Pháp lý (TOLES)
+Giải thưởng Sinh viên xuất sắc NCKH</textarea>
+            </div>
+        </div>
+
+        <div id="tab-design" class="tab-content">
+            <div class="form-group">
+                <label>Màu chủ đạo (Accent Color)</label>
+                <input type="color" id="inp-accent" value="#4A0E17" oninput="updateDesign()">
+            </div>
+            <div class="form-group">
+                <label>Màu cột trái (Sidebar Background)</label>
+                <input type="color" id="inp-cv-left" value="#f8fafc" oninput="updateDesign()">
+            </div>
+            <p style="font-size: 12px; color: #aaa; margin-top: 20px;">*Màu mặc định được tinh chỉnh theo phong cách quyền lực và thanh lịch.</p>
+        </div>
+
+        <div class="panel-footer">
+            <button class="btn-action secondary" onclick="copyHTML()">📋 Copy HTML</button>
+            <button class="btn-action" onclick="window.print()">🖨️ Xuất PDF</button>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="cv-wrapper" id="cv-preview">
+            </div>
+    </div>
+
+    <script>
+        // Dữ liệu động
+        let experiences = [
+            { time: "11/2025 - Hiện tại", title: "Head of Legal", company: "DatVietVAC Group Holdings", desc: "- Quản lý toàn bộ các vấn đề pháp lý của Tập đoàn.\n- Rà soát, soạn thảo và đàm phán hợp đồng đối tác chiến lược.\n- Cố vấn Ban giám đốc về luật kinh doanh và bản quyền truyền thông." },
+            { time: "01/2025 - Hiện tại", title: "Founder / CEO", company: "DELULU Joint Stock Company", desc: "- Sáng lập và điều hành dự án phần mềm hỗ trợ quản lý.\n- Xây dựng chiến lược thương hiệu và phát triển sản phẩm." }
+        ];
+
+        let educations = [
+            { time: "2024 - Hiện tại", title: "Thạc sĩ Luật Kinh tế", company: "Đại học HUTECH", desc: "Nghiên cứu chuyên sâu về pháp luật trong hoạt động mua bán sáp nhập (M&A) và chuyển đổi số." },
+            { time: "2019 - 2023", title: "Cử nhân Luật", company: "Đại học Luật", desc: "Tốt nghiệp loại Giỏi. Thành viên nòng cốt CLB Học thuật." }
+        ];
+
+        // Đổi Tab
+        function openTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // Render input Kinh nghiệm
+        function renderExpInputs() {
+            const container = document.getElementById('experience-list');
+            container.innerHTML = '';
+            experiences.forEach((exp, i) => {
+                container.innerHTML += `
+                    <div class="dynamic-item">
+                        <button class="btn-remove" onclick="experiences.splice(${i},1); renderExpInputs(); renderCV()">Xóa</button>
+                        <input type="text" placeholder="Thời gian (VD: 2021 - 2023)" value="${exp.time}" oninput="experiences[${i}].time=this.value; renderCV()" style="margin-bottom:8px;">
+                        <input type="text" placeholder="Chức danh" value="${exp.title}" oninput="experiences[${i}].title=this.value; renderCV()" style="margin-bottom:8px;">
+                        <input type="text" placeholder="Công ty" value="${exp.company}" oninput="experiences[${i}].company=this.value; renderCV()" style="margin-bottom:8px;">
+                        <textarea placeholder="Mô tả công việc" oninput="experiences[${i}].desc=this.value; renderCV()">${exp.desc}</textarea>
+                    </div>
+                `;
+            });
+        }
+
+        // Render input Học vấn
+        function renderEduInputs() {
+            const container = document.getElementById('education-list');
+            container.innerHTML = '';
+            educations.forEach((edu, i) => {
+                container.innerHTML += `
+                    <div class="dynamic-item">
+                        <button class="btn-remove" onclick="educations.splice(${i},1); renderEduInputs(); renderCV()">Xóa</button>
+                        <input type="text" placeholder="Thời gian" value="${edu.time}" oninput="educations[${i}].time=this.value; renderCV()" style="margin-bottom:8px;">
+                        <input type="text" placeholder="Bằng cấp / Ngành học" value="${edu.title}" oninput="educations[${i}].title=this.value; renderCV()" style="margin-bottom:8px;">
+                        <input type="text" placeholder="Trường học" value="${edu.company}" oninput="educations[${i}].company=this.value; renderCV()" style="margin-bottom:8px;">
+                        <textarea placeholder="Mô tả thêm (Tùy chọn)" oninput="educations[${i}].desc=this.value; renderCV()">${edu.desc}</textarea>
+                    </div>
+                `;
+            });
+        }
+
+        function addExperience() { experiences.push({time:'', title:'', company:'', desc:''}); renderExpInputs(); renderCV(); }
+        function addEducation() { educations.push({time:'', title:'', company:'', desc:''}); renderEduInputs(); renderCV(); }
+
+        // Render toàn bộ CV ra khung Preview
+        function renderCV() {
+            const avatar = document.getElementById('inp-avatar').value;
+            const name = document.getElementById('inp-name').value;
+            const title = document.getElementById('inp-title').value;
+            const summary = document.getElementById('inp-summary').value;
+            const phone = document.getElementById('inp-phone').value;
+            const email = document.getElementById('inp-email').value;
+            const web = document.getElementById('inp-web').value;
+            const address = document.getElementById('inp-address').value;
+            
+            // Xử lý Kỹ năng
+            const skills = document.getElementById('inp-skills').value.split(',').map(s => s.trim()).filter(s => s);
+            const skillsHtml = skills.map(s => `<span class="cv-skill-tag">${s}</span>`).join('');
+
+            // Xử lý Giải thưởng
+            const awards = document.getElementById('inp-awards').value.split('\n').map(a => a.trim()).filter(a => a);
+            const awardsHtml = awards.map(a => `<div class="cv-award-item">${a}</div>`).join('');
+
+            // Xử lý HTML Kinh nghiệm
+            const expHtml = experiences.map(exp => `
+                <div class="cv-timeline-item">
+                    <div class="cv-timeline-time">${exp.time}</div>
+                    <div class="cv-timeline-title">${exp.title}</div>
+                    <div class="cv-timeline-sub">${exp.company}</div>
+                    <div class="cv-timeline-desc">${exp.desc}</div>
+                </div>
+            `).join('');
+
+            // Xử lý HTML Học vấn
+            const eduHtml = educations.map(edu => `
+                <div class="cv-timeline-item">
+                    <div class="cv-timeline-time">${edu.time}</div>
+                    <div class="cv-timeline-title">${edu.title}</div>
+                    <div class="cv-timeline-sub">${edu.company}</div>
+                    <div class="cv-timeline-desc">${edu.desc}</div>
+                </div>
+            `).join('');
+
+            const html = `
+                <div class="cv-layout">
+                    <div class="cv-left">
+                        <div class="cv-avatar-wrap">
+                            ${avatar ? `<img src="${avatar}" class="cv-avatar">` : ''}
+                        </div>
+                        
+                        <div class="cv-section-title">Liên hệ</div>
+                        ${phone ? `<div class="cv-contact-item">📞 ${phone}</div>` : ''}
+                        ${email ? `<div class="cv-contact-item">✉️ ${email}</div>` : ''}
+                        ${web ? `<div class="cv-contact-item">🌐 ${web}</div>` : ''}
+                        ${address ? `<div class="cv-contact-item">📍 ${address}</div>` : ''}
+                        
+                        <div style="margin-top: 40px;"></div>
+                        
+                        <div class="cv-section-title">Kỹ năng</div>
+                        <div style="margin-top: 15px;">${skillsHtml}</div>
+                        
+                        <div style="margin-top: 40px;"></div>
+                        
+                        ${awardsHtml ? `
+                        <div class="cv-section-title">Giải thưởng</div>
+                        <div style="margin-top: 15px;">${awardsHtml}</div>
+                        ` : ''}
+                    </div>
+
+                    <div class="cv-right">
+                        <div class="cv-name">${name}</div>
+                        <div class="cv-title">${title}</div>
+                        
+                        <div class="cv-summary">"${summary}"</div>
+                        
+                        ${experiences.length > 0 ? `
+                        <div class="cv-section-title">Kinh nghiệm làm việc</div>
+                        <div style="margin-top: 20px;">${expHtml}</div>
+                        ` : ''}
+                        
+                        <div style="margin-top: 30px;"></div>
+                        
+                        ${educations.length > 0 ? `
+                        <div class="cv-section-title">Học vấn</div>
+                        <div style="margin-top: 20px;">${eduHtml}</div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('cv-preview').innerHTML = html;
+        }
+
+        function updateDesign() {
+            const accent = document.getElementById('inp-accent').value;
+            const leftBg = document.getElementById('inp-cv-left').value;
+            document.documentElement.style.setProperty('--cv-accent', accent);
+            document.querySelector('.cv-left').style.backgroundColor = leftBg;
+        }
+
+        function copyHTML() {
+            const cvContent = document.getElementById('cv-preview').innerHTML;
+            const accent = document.getElementById('inp-accent').value;
+            const leftBg = document.getElementById('inp-cv-left').value;
+
+            // Mã nhúng kèm CSS nội bộ để chèn vào nền tảng khác
+            const fullCode = `
+<div style="font-family: 'DM Sans', Arial, sans-serif; background: #fff; color: #333; max-width: 800px; margin: 0 auto; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+    <style>
+        .exported-cv .cv-layout { display: flex; flex-wrap: wrap; }
+        .exported-cv .cv-left { width: 35%; background: ${leftBg}; padding: 30px; box-sizing: border-box;}
+        .exported-cv .cv-right { width: 65%; padding: 30px; box-sizing: border-box;}
+        .exported-cv .cv-avatar { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; }
+        .exported-cv .cv-section-title { font-size: 16px; font-weight: bold; text-transform: uppercase; color: ${accent}; border-bottom: 2px solid ${accent}; padding-bottom: 5px; margin-bottom: 15px; }
+        .exported-cv .cv-name { font-size: 26px; font-weight: bold; color: ${accent}; text-transform: uppercase; margin-bottom: 5px;}
+        .exported-cv .cv-title { font-size: 16px; color: #666; margin-bottom: 20px; }
+        .exported-cv .cv-skill-tag { display: inline-block; background: #eee; padding: 5px 10px; border-radius: 15px; font-size: 12px; margin: 0 5px 5px 0; }
+        @media (max-width: 600px) {
+            .exported-cv .cv-left, .exported-cv .cv-right { width: 100%; }
+        }
+    </style>
+    <div class="exported-cv">
+        ${cvContent}
+    </div>
+</div>`;
+            
+            navigator.clipboard.writeText(fullCode).then(() => {
+                alert("✅ Đã copy mã HTML của CV!");
+            }).catch(() => {
+                alert("❌ Lỗi copy. Vui lòng thử lại.");
+            });
+        }
+
+        // Khởi chạy khi load trang
+        renderExpInputs();
+        renderEduInputs();
+        updateDesign();
+        renderCV();
+    </script>
+</body>
+</html>
